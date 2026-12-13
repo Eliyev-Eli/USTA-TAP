@@ -1,0 +1,17 @@
+{
+  "name": "usta-tap",
+  "version": "1.0.0",
+  "description": "USTA TAP connects customers with service professionals across Azerbaijan. This repository is a complete development MVP foundation with a React client, Express API and PostgreSQL database.",
+  "main": "index.js",
+ "scripts": {
+  "dev": "concurrently -k -n BACKEND,FRONTEND -c blue,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+  "test": "echo \"Error: no test specified\" && exit 1"
+},
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

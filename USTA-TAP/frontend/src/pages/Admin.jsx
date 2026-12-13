@@ -1,0 +1,25 @@
+import { useEffect,useState } from "react";
+import { api } from "../api";
+const tabs=["Ümumi","İstifadəçilər","Ustalar","Kateqoriyalar","Sifarişlər","Rəylər"];
+export default function Admin(){
+ const [tab,setTab]=useState("Ümumi");const [overview,setOverview]=useState(null);const [users,setUsers]=useState([]);const [masters,setMasters]=useState([]);const [categories,setCategories]=useState([]);const [requests,setRequests]=useState([]);const [reviews,setReviews]=useState([]);const [message,setMessage]=useState("");
+ async function load(){
+  try{const [o,u,m,c,r,v]=await Promise.all([api.get("/admin/overview"),api.get("/admin/users"),api.get("/admin/masters"),api.get("/admin/categories"),api.get("/admin/requests"),api.get("/admin/reviews")]);setOverview(o.data.overview);setUsers(u.data.users);setMasters(m.data.masters);setCategories(c.data.categories);setRequests(r.data.requests);setReviews(v.data.reviews);}catch(e){setMessage(e.response?.data?.message||"Admin məlumatları yüklənmədi.");}
+ }
+ useEffect(()=>{load();},[]);
+ async function verify(id,verified){await api.patch(`/admin/masters/${id}/verify`,{verified});load();}
+ async function toggleUser(id,isActive){await api.patch(`/admin/users/${id}/active`,{isActive});load();}
+ async function deleteReview(id){if(!confirm("Bu rəyi silmək istədiyinizə əminsiniz?"))return;await api.delete(`/admin/reviews/${id}`);load();}
+ async function addCategory(e){e.preventDefault();const fd=new FormData(e.currentTarget);try{await api.post("/admin/categories",Object.fromEntries(fd));e.currentTarget.reset();load();setMessage("Kateqoriya əlavə edildi.");}catch(err){setMessage(err.response?.data?.message||"Kateqoriya əlavə edilmədi.");}}
+ async function deleteCategory(id){if(!confirm("Kateqoriya silinsin?"))return;try{await api.delete(`/admin/categories/${id}`);load();}catch(e){setMessage(e.response?.data?.message||"Kateqoriya silinmədi.");}}
+ return <main className="page-shell"><div className="container admin-wrap"><div className="dashboard-heading"><div><span className="eyebrow muted">İDARƏETMƏ</span><h1>Admin paneli</h1><p>Platformanın əsas məlumatlarını idarə edin.</p></div></div>
+ <div className="admin-tabs">{tabs.map(t=><button className={tab===t?"selected":""} onClick={()=>setTab(t)} key={t}>{t}</button>)}</div>
+ {message&&<p className="inline-message">{message}</p>}
+ {tab==="Ümumi"&&overview&&<div className="stats-grid">{Object.entries({"İstifadəçilər":overview.users,"Ustalar":overview.masters,"Sifarişlər":overview.requests,"Gözləyən ustalar":overview.pendingMasters,"Gözləyən sifarişlər":overview.pendingRequests,"Rəylər":overview.reviews}).map(([k,v])=><div className="stat-card" key={k}><span>{k}</span><b>{v}</b></div>)}</div>}
+ {tab==="İstifadəçilər"&&<div className="admin-table-wrap"><table><thead><tr><th>Ad</th><th>E-poçt</th><th>Rol</th><th>Şəhər</th><th>Status</th><th>Əməliyyat</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.fullName}</td><td>{u.email}</td><td>{u.role}</td><td>{u.city||"—"}</td><td>{u.isActive?"Aktiv":"Deaktiv"}</td><td><button className="mini-action" onClick={()=>toggleUser(u.id,!u.isActive)}>{u.isActive?"Deaktiv et":"Aktiv et"}</button></td></tr>)}</tbody></table></div>}
+ {tab==="Ustalar"&&<div className="admin-table-wrap"><table><thead><tr><th>Usta</th><th>E-poçt</th><th>Kateqoriya</th><th>Şəhər</th><th>Təsdiq</th><th>Əməliyyat</th></tr></thead><tbody>{masters.map(m=><tr key={m.id}><td>{m.user.fullName}</td><td>{m.user.email}</td><td>{m.category.name}</td><td>{m.city}</td><td>{m.verified?"Təsdiqlənib":"Gözləyir"}</td><td><button className="mini-action accept" onClick={()=>verify(m.id,!m.verified)}>{m.verified?"Təsdiqi götür":"Təsdiqlə"}</button></td></tr>)}</tbody></table></div>}
+ {tab==="Kateqoriyalar"&&<><form className="category-create" onSubmit={addCategory}><input name="name" required placeholder="Kateqoriya adı"/><input name="slug" required pattern="[a-z0-9-]+" placeholder="slug-numune"/><input name="description" placeholder="Qısa açıqlama"/><button className="button">Əlavə et</button></form><div className="admin-table-wrap"><table><thead><tr><th>Ad</th><th>Slug</th><th>Açıqlama</th><th></th></tr></thead><tbody>{categories.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.slug}</td><td>{c.description}</td><td><button className="mini-action" onClick={()=>deleteCategory(c.id)}>Sil</button></td></tr>)}</tbody></table></div></>}
+ {tab==="Sifarişlər"&&<div className="admin-table-wrap"><table><thead><tr><th>Xidmət</th><th>Müştəri</th><th>Usta</th><th>Şəhər</th><th>Status</th></tr></thead><tbody>{requests.map(r=><tr key={r.id}><td>{r.title}</td><td>{r.customer.fullName}</td><td>{r.master.user.fullName}</td><td>{r.city}</td><td>{r.status}</td></tr>)}</tbody></table></div>}
+ {tab==="Rəylər"&&<div className="admin-table-wrap"><table><thead><tr><th>Müştəri</th><th>Usta</th><th>Reytinq</th><th>Rəy</th><th></th></tr></thead><tbody>{reviews.map(r=><tr key={r.id}><td>{r.author.fullName}</td><td>{r.master.user.fullName}</td><td>{r.rating}/5</td><td>{r.comment}</td><td><button className="mini-action" onClick={()=>deleteReview(r.id)}>Sil</button></td></tr>)}</tbody></table></div>}
+ </div></main>;
+}
